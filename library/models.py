@@ -136,3 +136,49 @@ class Loan(models.Model):
         if self.is_overdue:
             return "overdue"
         return "active"
+
+
+class Reservation(models.Model):
+    class Status(models.TextChoices):
+        WAITING = "waiting", "Waiting"
+        FULFILLED = "fulfilled", "Fulfilled"
+        CANCELLED = "cancelled", "Cancelled"
+        EXPIRED = "expired", "Expired"
+
+    book = models.ForeignKey(Book, on_delete=models.PROTECT, related_name="reservations")
+    member = models.ForeignKey(Member, on_delete=models.PROTECT, related_name="reservations")
+    reserved_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.WAITING)
+
+    class Meta:
+        ordering = ["reserved_at", "id"]
+
+    def __str__(self):
+        return f"{self.member.full_name} waiting for {self.book.title}"
+
+    @property
+    def queue_position(self):
+        if self.status != self.Status.WAITING:
+            return None
+        earlier = Reservation.objects.filter(
+            book=self.book, status=self.Status.WAITING, reserved_at__lt=self.reserved_at
+        ).count()
+        return earlier + 1
+
+
+class Fine(models.Model):
+    loan = models.OneToOneField(Loan, on_delete=models.PROTECT, related_name="fine")
+    member = models.ForeignKey(Member, on_delete=models.PROTECT, related_name="fines")
+    days_overdue = models.PositiveIntegerField()
+    rate_per_day = models.DecimalField(max_digits=8, decimal_places=2)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    issued_date = models.DateField(default=timezone.localdate)
+    is_paid = models.BooleanField(default=False)
+    paid_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-issued_date", "-id"]
+
+    def __str__(self):
+        state = "paid" if self.is_paid else "unpaid"
+        return f"PKR {self.amount} fine for {self.member.full_name} ({state})"
