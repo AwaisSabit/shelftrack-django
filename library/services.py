@@ -82,3 +82,65 @@ def mark_fine_paid(fine, paid_date=None):
     fine.paid_date = paid_date or timezone.localdate()
     fine.save(update_fields=["is_paid", "paid_date"])
     return fine
+
+
+
+def create_reservation(book, member):
+    if not member.is_active_member:
+        raise LibraryError(f"{member.full_name} is not an active member.")
+    if Reservation.objects.filter(
+        book=book, member=member, status=Reservation.Status.WAITING
+    ).exists():
+        raise LibraryError(f"{member.full_name} already has a reservation for {book.title}.")
+    if Loan.objects.filter(book=book, member=member, returned_date__isnull=True).exists():
+        raise LibraryError(f"{member.full_name} already has {book.title} on loan.")
+    return Reservation.objects.create(book=book, member=member)
+
+
+def cancel_reservation(reservation):
+    if reservation.status != Reservation.Status.WAITING:
+        raise LibraryError("Only a waiting reservation can be cancelled.")
+    reservation.status = Reservation.Status.CANCELLED
+    reservation.save(update_fields=["status"])
+    return reservation
+
+
+def expire_old_reservations(today=None):
+    today = today or timezone.localdate()
+    cutoff = today - timedelta(days=settings.RESERVATION_EXPIRY_DAYS)
+    return Reservation.objects.filter(
+        status=Reservation.Status.WAITING, reserved_at__date__lt=cutoff
+    ).update(status=Reservation.Status.EXPIRED)
+
+
+def overdue_loans():
+    return Loan.objects.filter(
+        returned_date__isnull=True, due_date__lt=timezone.localdate()
+    ).select_related("book", "member")
+
+
+def most_borrowed_books(limit=5):
+    return (
+        Book.objects.annotate(loan_count=Count("loans"))
+        .filter(loan_count__gt=0)
+        .order_by("-loan_count", "title")[:limit]
+    )
+
+
+def dashboard_stats():
+    fines = Fine.objects.aggregate(
+        collected=Sum("amount", filter=Q(is_paid=True)),
+        outstanding=Sum("amount", filter=Q(is_paid=False)),
+    )
+    return {
+        "total_books": Book.objects.count(),
+        "total_copies": Book.objects.aggregate(total=Sum("total_copies"))["total"] or 0,
+        "total_members": Member.objects.count(),
+        "active_loans": Loan.objects.filter(returned_date__isnull=True).count(),
+        "overdue_count": overdue_loans().count(),
+        "waiting_reservations": Reservation.objects.filter(
+            status=Reservation.Status.WAITING
+        ).count(),
+        "fines_collected": fines["collected"] or Decimal("0"),
+        "fines_outstanding": fines["outstanding"] or Decimal("0"),
+    }
