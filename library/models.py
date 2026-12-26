@@ -57,3 +57,47 @@ class Book(models.Model):
     @property
     def is_available(self):
         return self.available_copies > 0
+
+
+class Member(models.Model):
+    class MembershipType(models.TextChoices):
+        STUDENT = "student", "Student"
+        STANDARD = "standard", "Standard"
+        PREMIUM = "premium", "Premium"
+
+    full_name = models.CharField(max_length=120)
+    email = models.EmailField(unique=True)
+    phone = models.CharField(max_length=30, blank=True)
+    city = models.CharField(max_length=80, blank=True)
+    membership_type = models.CharField(
+        max_length=20, choices=MembershipType.choices, default=MembershipType.STANDARD
+    )
+    joined_date = models.DateField(default=timezone.localdate)
+    is_active_member = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["full_name"]
+
+    def __str__(self):
+        return self.full_name
+
+    @property
+    def rules(self):
+        return settings.MEMBERSHIP_RULES[self.membership_type]
+
+    @property
+    def loan_limit(self):
+        return self.rules["loan_limit"]
+
+    @property
+    def loan_days(self):
+        return self.rules["loan_days"]
+
+    @property
+    def active_loan_count(self):
+        return self.loans.filter(returned_date__isnull=True).count()
+
+    @property
+    def outstanding_fines(self):
+        total = self.fines.filter(is_paid=False).aggregate(total=Sum("amount"))["total"]
+        return total or Decimal("0")
