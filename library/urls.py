@@ -14,4 +14,6 @@ urlpatterns = [
     path("members/new/", views.member_create, name="member_create"),
     path("members/<int:pk>/", views.member_detail, name="member_detail"),
     path("members/<int:pk>/edit/", views.member_update, name="member_update"),
+    path("issue/", views.issue_book_view, name="issue_book"),
+    path("return/", views.return_book_view, name="return_book"),
 ]

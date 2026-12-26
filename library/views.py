@@ -122,3 +122,37 @@ def member_update(request, pk):
         messages.success(request, f"Updated {member.full_name}.")
         return redirect("library:member_detail", pk=member.pk)
     return render(request, "library/member_form.html", {"form": form, "heading": f"Edit {member.full_name}"})
+
+
+
+@login_required
+def issue_book_view(request):
+    form = IssueForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            loan = issue_book(form.cleaned_data["book"], form.cleaned_data["member"])
+        except LibraryError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(
+                request,
+                f"Issued {loan.book.title} to {loan.member.full_name}; due {loan.due_date}.",
+            )
+            return redirect("library:dashboard")
+    return render(request, "library/issue.html", {"form": form})
+
+
+@login_required
+def return_book_view(request):
+    if request.method == "POST":
+        loan = get_object_or_404(Loan, pk=request.POST.get("loan_id"))
+        try:
+            loan, fine = return_book(loan)
+        except LibraryError as error:
+            messages.error(request, str(error))
+        else:
+            note = f" Fine of PKR {fine.amount} recorded." if fine else " No fine."
+            messages.success(request, f"Returned {loan.book.title} from {loan.member.full_name}.{note}")
+            return redirect("library:return_book")
+    active = Loan.objects.filter(returned_date__isnull=True).select_related("book", "member")
+    return render(request, "library/return.html", {"loans": active})
