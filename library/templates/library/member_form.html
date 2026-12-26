@@ -1,0 +1,6 @@
+{% extends "library/base.html" %}
+{% block title %}{{ heading }} - ShelfTrack{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<form class="panel" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Save member</button></form>
+{% endblock %}

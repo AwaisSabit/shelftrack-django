@@ -1,0 +1,22 @@
+{% extends "library/base.html" %}
+{% block title %}{{ member.full_name }} - ShelfTrack{% endblock %}
+{% block content %}
+<div class="row"><h1>{{ member.full_name }}</h1><a class="btn ghost" href="{% url 'library:member_update' member.pk %}">Edit</a></div>
+<div class="panel">
+<p><strong>Email:</strong> {{ member.email }}{% if member.phone %} &middot; <strong>Phone:</strong> {{ member.phone }}{% endif %}{% if member.city %} &middot; <strong>City:</strong> {{ member.city }}{% endif %}</p>
+<p><strong>Membership:</strong> {{ member.get_membership_type_display }} (up to {{ member.loan_limit }} books, {{ member.loan_days }} days each) since {{ member.joined_date }}</p>
+<p><strong>Active loans:</strong> {{ member.active_loan_count }} &middot; <strong>Fines outstanding:</strong> PKR {{ member.outstanding_fines }}</p>
+</div>
+<h2>Loans</h2>
+{% if loans %}<table><tr><th>Book</th><th>Issued</th><th>Due</th><th>Returned</th><th>Status</th></tr>
+{% for loan in loans %}<tr><td>{{ loan.book.title }}</td><td>{{ loan.issued_date }}</td><td>{{ loan.due_date }}</td><td>{{ loan.returned_date|default:"-" }}</td><td><span class="badge {{ loan.status }}">{{ loan.status }}</span></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No loans yet.</p>{% endif %}
+<h2>Fines</h2>
+{% if fines %}<table><tr><th>Amount</th><th>Days late</th><th>Issued</th><th>Status</th></tr>
+{% for fine in fines %}<tr><td>PKR {{ fine.amount }}</td><td>{{ fine.days_overdue }}</td><td>{{ fine.issued_date }}</td><td>{% if fine.is_paid %}<span class="badge paid">paid</span>{% else %}<span class="badge unpaid">unpaid</span>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No fines. A model member.</p>{% endif %}
+<h2>Reservations</h2>
+{% if reservations %}<table><tr><th>Book</th><th>Status</th></tr>
+{% for r in reservations %}<tr><td>{{ r.book.title }}</td><td><span class="badge {{ r.status }}">{{ r.get_status_display }}</span></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No reservations.</p>{% endif %}
+{% endblock %}

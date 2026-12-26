@@ -1,0 +1,9 @@
+{% extends "library/base.html" %}
+{% block title %}Members - ShelfTrack{% endblock %}
+{% block content %}
+<div class="row"><h1>Members</h1><a class="btn" href="{% url 'library:member_create' %}">Register a member</a></div>
+<form class="panel" method="get"><p><label for="q">Search name, email or phone</label><input id="q" name="q" value="{{ q }}"></p><button class="btn" type="submit">Search</button></form>
+<table><tr><th>Name</th><th>Type</th><th>City</th><th>Active loans</th><th>Fines owed</th><th>Status</th></tr>
+{% for member in members %}<tr><td><a href="{% url 'library:member_detail' member.pk %}">{{ member.full_name }}</a></td><td>{{ member.get_membership_type_display }}</td><td>{{ member.city }}</td><td>{{ member.active_loan_count }} / {{ member.loan_limit }}</td><td>PKR {{ member.outstanding_fines }}</td><td>{% if member.is_active_member %}<span class="badge">active</span>{% else %}<span class="badge cancelled">inactive</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6">No members match.</td></tr>{% endfor %}</table>
+{% endblock %}
