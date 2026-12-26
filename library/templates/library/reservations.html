@@ -1,0 +1,10 @@
+{% extends "library/base.html" %}
+{% block title %}Reservations - ShelfTrack{% endblock %}
+{% block content %}
+<h1>Reservations</h1>
+<form class="panel" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Reserve</button></form>
+<table><tr><th>Book</th><th>Member</th><th>Queue</th><th>Status</th><th></th></tr>
+{% for r in reservations %}<tr><td>{{ r.book.title }}</td><td>{{ r.member.full_name }}</td><td>{{ r.queue_position|default:"-" }}</td><td><span class="badge {{ r.status }}">{{ r.get_status_display }}</span></td>
+<td>{% if r.status == "waiting" %}<form method="post" action="{% url 'library:reservation_cancel' r.pk %}">{% csrf_token %}<button class="btn ghost" type="submit">Cancel</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5">No reservations yet.</td></tr>{% endfor %}</table>
+{% endblock %}

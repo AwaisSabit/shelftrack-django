@@ -1,0 +1,10 @@
+{% extends "library/base.html" %}
+{% block title %}Return a book - ShelfTrack{% endblock %}
+{% block content %}
+<h1>Return a book</h1>
+<p class="muted">Late returns are fined PKR 50 per day, recorded automatically.</p>
+{% if loans %}<table><tr><th>Book</th><th>Member</th><th>Due</th><th>Status</th><th></th></tr>
+{% for loan in loans %}<tr><td>{{ loan.book.title }}</td><td>{{ loan.member.full_name }}</td><td>{{ loan.due_date }}</td><td><span class="badge {{ loan.status }}">{{ loan.status }}</span>{% if loan.is_overdue %} {{ loan.days_overdue }} days late{% endif %}</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="loan_id" value="{{ loan.pk }}"><button class="btn" type="submit">Return</button></form></td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No books are out on loan.</p>{% endif %}
+{% endblock %}

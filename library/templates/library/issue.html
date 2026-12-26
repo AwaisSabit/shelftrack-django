@@ -1,0 +1,7 @@
+{% extends "library/base.html" %}
+{% block title %}Issue a book - ShelfTrack{% endblock %}
+{% block content %}
+<h1>Issue a book</h1>
+<p class="muted">Due date follows the member type: student 14 days, standard 21 days, premium 30 days.</p>
+<form class="panel" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Issue book</button></form>
+{% endblock %}

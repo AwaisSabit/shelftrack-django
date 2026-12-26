@@ -1,0 +1,7 @@
+{% extends "library/base.html" %}
+{% block title %}Staff login - ShelfTrack{% endblock %}
+{% block content %}
+<h1>Staff login</h1>
+<form class="panel" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Log in</button></form>
+<p class="muted">Demo login after seeding: librarian / shelftrack-demo (local demo only).</p>
+{% endblock %}
