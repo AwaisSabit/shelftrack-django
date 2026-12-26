@@ -156,3 +156,71 @@ def return_book_view(request):
             return redirect("library:return_book")
     active = Loan.objects.filter(returned_date__isnull=True).select_related("book", "member")
     return render(request, "library/return.html", {"loans": active})
+
+
+
+@login_required
+def reservation_list(request):
+    form = ReservationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            reservation = create_reservation(
+                form.cleaned_data["book"], form.cleaned_data["member"]
+            )
+        except LibraryError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(
+                request,
+                f"{reservation.member.full_name} is number {reservation.queue_position} "
+                f"in the queue for {reservation.book.title}.",
+            )
+            return redirect("library:reservation_list")
+    reservations = Reservation.objects.select_related("book", "member")
+    return render(request, "library/reservations.html", {
+        "form": form, "reservations": reservations,
+    })
+
+
+@login_required
+def reservation_cancel(request, pk):
+    reservation = get_object_or_404(Reservation, pk=pk)
+    if request.method == "POST":
+        try:
+            cancel_reservation(reservation)
+            messages.success(request, "Reservation cancelled.")
+        except LibraryError as error:
+            messages.error(request, str(error))
+    return redirect("library:reservation_list")
+
+
+@login_required
+def fine_list(request):
+    fines = Fine.objects.select_related("member", "loan", "loan__book")
+    state = request.GET.get("state", "")
+    if state == "unpaid":
+        fines = fines.filter(is_paid=False)
+    elif state == "paid":
+        fines = fines.filter(is_paid=True)
+    return render(request, "library/fines.html", {"fines": fines, "state": state})
+
+
+@login_required
+def fine_pay(request, pk):
+    fine = get_object_or_404(Fine, pk=pk)
+    if request.method == "POST":
+        try:
+            mark_fine_paid(fine)
+            messages.success(request, f"Marked PKR {fine.amount} from {fine.member.full_name} as paid.")
+        except LibraryError as error:
+            messages.error(request, str(error))
+    return redirect("library:fine_list")
+
+
+@login_required
+def reports(request):
+    return render(request, "library/reports.html", {
+        "stats": dashboard_stats(),
+        "popular": most_borrowed_books(10),
+        "overdue": overdue_loans(),
+    })

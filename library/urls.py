@@ -16,4 +16,9 @@ urlpatterns = [
     path("members/<int:pk>/edit/", views.member_update, name="member_update"),
     path("issue/", views.issue_book_view, name="issue_book"),
     path("return/", views.return_book_view, name="return_book"),
+    path("reservations/", views.reservation_list, name="reservation_list"),
+    path("reservations/<int:pk>/cancel/", views.reservation_cancel, name="reservation_cancel"),
+    path("fines/", views.fine_list, name="fine_list"),
+    path("fines/<int:pk>/pay/", views.fine_pay, name="fine_pay"),
+    path("reports/", views.reports, name="reports"),
 ]
