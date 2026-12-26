@@ -1,0 +1,14 @@
+{% extends "library/base.html" %}
+{% block title %}Catalogue - ShelfTrack{% endblock %}
+{% block content %}
+<div class="row"><h1>Catalogue</h1><a class="btn" href="{% url 'library:book_create' %}">Add a book</a></div>
+<form class="panel searchbar" method="get">
+  <p>{{ form.q.label_tag }}{{ form.q }}</p>
+  <p>{{ form.category.label_tag }}{{ form.category }}</p>
+  <p>{{ form.availability.label_tag }}{{ form.availability }}</p>
+  <p><button class="btn" type="submit">Search</button></p>
+</form>
+<table><tr><th>Title</th><th>Author</th><th>Category</th><th>ISBN</th><th>Copies free</th></tr>
+{% for book in books %}<tr><td><a href="{% url 'library:book_detail' book.pk %}">{{ book.title }}</a></td><td>{{ book.author.name }}</td><td>{{ book.category.name }}</td><td>{{ book.isbn }}</td><td>{{ book.available_copies }} of {{ book.total_copies }}</td></tr>
+{% empty %}<tr><td colspan="5">No books match.</td></tr>{% endfor %}</table>
+{% endblock %}

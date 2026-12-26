@@ -1,0 +1,23 @@
+{% extends "library/base.html" %}
+{% block title %}Dashboard - ShelfTrack{% endblock %}
+{% block content %}
+<h1>Library dashboard</h1>
+<div class="cards">
+  <div class="card"><div class="number">{{ stats.total_books }}</div><div class="label">Titles</div></div>
+  <div class="card"><div class="number">{{ stats.total_copies }}</div><div class="label">Copies</div></div>
+  <div class="card"><div class="number">{{ stats.total_members }}</div><div class="label">Members</div></div>
+  <div class="card"><div class="number">{{ stats.active_loans }}</div><div class="label">Active loans</div></div>
+  <div class="card"><div class="number">{{ stats.overdue_count }}</div><div class="label">Overdue</div></div>
+  <div class="card"><div class="number">{{ stats.waiting_reservations }}</div><div class="label">Waiting reservations</div></div>
+  <div class="card"><div class="number">PKR {{ stats.fines_outstanding }}</div><div class="label">Fines outstanding</div></div>
+  <div class="card"><div class="number">PKR {{ stats.fines_collected }}</div><div class="label">Fines collected</div></div>
+</div>
+<h2>Overdue now</h2>
+{% if overdue %}<table><tr><th>Book</th><th>Member</th><th>Due</th><th>Days late</th></tr>
+{% for loan in overdue %}<tr><td>{{ loan.book.title }}</td><td>{{ loan.member.full_name }}</td><td>{{ loan.due_date }}</td><td>{{ loan.days_overdue }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">Nothing is overdue. Well done.</p>{% endif %}
+<h2>Most borrowed</h2>
+{% if popular %}<table><tr><th>Book</th><th>Loans</th></tr>
+{% for book in popular %}<tr><td><a href="{% url 'library:book_detail' book.pk %}">{{ book.title }}</a></td><td>{{ book.loan_count }}</td></tr>{% endfor %}</table>
+{% else %}<p class="muted">No loans yet.</p>{% endif %}
+{% endblock %}
