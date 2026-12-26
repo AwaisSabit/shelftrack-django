@@ -101,3 +101,38 @@ class Member(models.Model):
     def outstanding_fines(self):
         total = self.fines.filter(is_paid=False).aggregate(total=Sum("amount"))["total"]
         return total or Decimal("0")
+
+
+class Loan(models.Model):
+    book = models.ForeignKey(Book, on_delete=models.PROTECT, related_name="loans")
+    member = models.ForeignKey(Member, on_delete=models.PROTECT, related_name="loans")
+    issued_date = models.DateField(default=timezone.localdate)
+    due_date = models.DateField()
+    returned_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-issued_date", "-id"]
+
+    def __str__(self):
+        return f"{self.book.title} to {self.member.full_name}"
+
+    @property
+    def is_returned(self):
+        return self.returned_date is not None
+
+    @property
+    def days_overdue(self):
+        end = self.returned_date or timezone.localdate()
+        return max(0, (end - self.due_date).days)
+
+    @property
+    def is_overdue(self):
+        return not self.is_returned and self.days_overdue > 0
+
+    @property
+    def status(self):
+        if self.is_returned:
+            return "returned"
+        if self.is_overdue:
+            return "overdue"
+        return "active"
