@@ -78,3 +78,47 @@ def book_update(request, pk):
         messages.success(request, f"Updated {book.title}.")
         return redirect("library:book_detail", pk=book.pk)
     return render(request, "library/book_form.html", {"form": form, "heading": f"Edit {book.title}"})
+
+
+
+@login_required
+def member_list(request):
+    q = request.GET.get("q", "").strip()
+    members = Member.objects.all()
+    if q:
+        members = members.filter(
+            Q(full_name__icontains=q) | Q(email__icontains=q) | Q(phone__icontains=q)
+        )
+    return render(request, "library/member_list.html", {"members": members, "q": q})
+
+
+@login_required
+def member_detail(request, pk):
+    member = get_object_or_404(Member, pk=pk)
+    return render(request, "library/member_detail.html", {
+        "member": member,
+        "loans": member.loans.select_related("book")[:20],
+        "fines": member.fines.all()[:20],
+        "reservations": member.reservations.select_related("book")[:20],
+    })
+
+
+@login_required
+def member_create(request):
+    form = MemberForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        member = form.save()
+        messages.success(request, f"Registered {member.full_name}.")
+        return redirect("library:member_detail", pk=member.pk)
+    return render(request, "library/member_form.html", {"form": form, "heading": "Register a member"})
+
+
+@login_required
+def member_update(request, pk):
+    member = get_object_or_404(Member, pk=pk)
+    form = MemberForm(request.POST or None, instance=member)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Updated {member.full_name}.")
+        return redirect("library:member_detail", pk=member.pk)
+    return render(request, "library/member_form.html", {"form": form, "heading": f"Edit {member.full_name}"})

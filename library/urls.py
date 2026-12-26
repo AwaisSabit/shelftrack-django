@@ -10,4 +10,8 @@ urlpatterns = [
     path("books/new/", views.book_create, name="book_create"),
     path("books/<int:pk>/", views.book_detail, name="book_detail"),
     path("books/<int:pk>/edit/", views.book_update, name="book_update"),
+    path("members/", views.member_list, name="member_list"),
+    path("members/new/", views.member_create, name="member_create"),
+    path("members/<int:pk>/", views.member_detail, name="member_detail"),
+    path("members/<int:pk>/edit/", views.member_update, name="member_update"),
 ]
